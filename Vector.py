@@ -24,6 +24,9 @@ class Vector:
 	def __rmul__(self, c: int) -> Self:
 		return self * c
 	
+	def __floordiv__(self, c: int) -> Self:
+		return type(self)(self.x // c, self.y // c)
+	
 	# Manhattan distance
 	def __len__(self) -> int:
 		return abs(self.x) + abs(self.y)
