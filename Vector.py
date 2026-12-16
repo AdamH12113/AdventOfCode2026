@@ -23,14 +23,14 @@ class Vector:
 
 	def __rmul__(self, c: int) -> Self:
 		return self * c
-	
+
 	def __floordiv__(self, c: int) -> Self:
 		return type(self)(self.x // c, self.y // c)
-	
+
 	# Manhattan distance
 	def __len__(self) -> int:
 		return abs(self.x) + abs(self.y)
-	
+
 	# Euclidean distance
 	def __abs__(self) -> float:
 		return sqrt(self.x**2 + self.y**2)
@@ -49,11 +49,14 @@ class Vector:
 
 	def rotate_ccw(self) -> Self:
 		return type(self)(-self.y, self.x)
-	
+
+	def mirror(self) -> Self:
+		return type(self)(self.y, self.x)
+
 	# Vector dot product
 	def dot(self, v: Self) -> int:
 		return self.x*v.x + self.y*v.y
-	
+
 	# Vector cross product (magnitude only)
 	def cross(self, v: Self) -> int:
 		return self.x*v.y - v.x*self.y
@@ -79,11 +82,11 @@ class Vector3:
 
 	def __rmul__(self, c: int) -> Self:
 		return self * c
-	
+
 	# Manhattan distance
 	def __len__(self) -> int:
 		return abs(self.x) + abs(self.y) + abs(self.z)
-	
+
 	# Euclidean distance
 	def __abs__(self) -> float:
 		return sqrt(self.x**2 + self.y**2 + self.z**2)
@@ -100,7 +103,7 @@ class Vector3:
 	# Vector dot product
 	def dot(self, v: Self) -> int:
 		return self.x*v.x + self.y*v.y + self.z*v.z
-	
+
 	# Vector cross product
 	def cross(self, v: Self) -> Self:
 		return type(self)(self.y*v.z - self.z*v.y, self.z*v.x - self.x*v.z, self.x*v.y - v.x*self.y)
