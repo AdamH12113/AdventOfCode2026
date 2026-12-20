@@ -1,6 +1,7 @@
 import re, sys, copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from collections import deque
+from queue import PriorityQueue
 from Vector import Vector, up, down, left, right
 
 # Read the input
@@ -130,7 +131,6 @@ def find_shortest_broadcast_path(region):
 		queue_set.remove(locs)
 		loc_dists = tuple(region.distances[r] for r in locs)
 		cost = costs[locs]
-#		print(locs, cost, max_cost, len(queue), len(queue_set))
 		neighbors = [move_robots(locs, walls, up), move_robots(locs, walls, down), move_robots(locs, walls, left), move_robots(locs, walls, right)]
 		for neighbor in neighbors:
 			if all(r in region.shelters for r in neighbor):
@@ -149,9 +149,60 @@ def find_shortest_broadcast_path(region):
 				
 	print(f"Error finding path to shelter with start {start} and end {end}!")
 
+# Okay, A* search it is. I'm basing this on the tutorial from here:
+#
+#   https://www.redblobgames.com/pathfinding/a-star/introduction.html
+#
+# That implementation uses heapq to implement the priority queue, but Python has a built-in one that
+# apparently does that for me. The key requirement here is a heuristic function to estimate the
+# remaining distance to the goal. I tried using the sum of the shelter distances, but that gives the
+# wrong answers. According to the tutorial, the heuristic must not overestimate the distance. I
+# tried using the max distance for any robot instead, and that works on the examples! Unfortunately,
+# the answer is still too high on my input (968133000). Maybe the min distance? That takes forever
+# again. Bringing back the strictly worse check didn't help. I tried letting it run for several
+# hours and ended up with the right answer, so I guess it's good enough.
+@dataclass(order = True)
+class PrioritizedRobotState:
+	priority: int
+	item: tuple[Vector] = field(compare = False)
+
+def find_shortest_broadcast_path_faster(region):
+	walls = region.walls
+	start_locs = tuple(region.starts)
+	start = PrioritizedRobotState(0, start_locs)
+	queue = PriorityQueue()
+	queue.put(start)
+	queue_set = set([start_locs])
+	costs = {start_locs: 0}
+
+	while not queue.empty():
+		locs = queue.get().item
+		#loc_dists = tuple(region.distances[r] for r in locs)
+		queue_set.remove(locs)
+		cost = costs[locs]
+		
+		neighbors = [move_robots(locs, walls, up), move_robots(locs, walls, down), move_robots(locs, walls, left), move_robots(locs, walls, right)]
+		for neighbor in neighbors:
+			neighbor_cost = cost + 1
+			if all(r in region.shelters for r in neighbor):
+				return neighbor_cost
+
+			# Exclude instructions that move every robot farther away from the shelter
+			#neighbor_dists = tuple(region.distances[r] for r in neighbor)
+			#strictly_worse = all(ld < nd for (ld, nd) in zip(loc_dists, neighbor_dists))
+
+			if (neighbor not in costs or neighbor_cost < costs[neighbor]):# and not strictly_worse:
+				costs[neighbor] = neighbor_cost
+				priority = neighbor_cost + min(region.distances[r] for r in neighbor)
+				if neighbor not in queue_set:
+					queue.put(PrioritizedRobotState(priority, neighbor))
+					queue_set.add(neighbor)
+				
+	print(f"Error finding path to shelter with start {start} and end {end}!")
+
 product = 1
 for region in regions:
-	instructions = find_shortest_broadcast_path(region)
+	instructions = find_shortest_broadcast_path_faster(region)
 	print(instructions)
 	product *= instructions
 print(f"Part 2: The product of the minimum required instruction counts is: {product}")
